@@ -11,6 +11,8 @@
     main { max-width: 1440px; margin: auto; padding: 12px clamp(8px, 2vw, 24px) }
     header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px }
     h1 { margin: 0; font-size: 20px }
+    header > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+    a { color: #a5e9e3 }
     button { font: inherit; padding: 6px 12px; border: 1px solid #65d8ca; border-radius: 6px; background: #153739; color: inherit; cursor: pointer }
     button:disabled { opacity: .6; cursor: default }
     canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0a1116; touch-action: none }
@@ -22,11 +24,15 @@
   <main>
     <header>
       <h1>Nutcracker</h1>
-      <button id="fullscreen" type="button" disabled>На весь экран</button>
+      <div>
+        <button id="capture" type="button" hidden>Захватить мышь</button>
+        <button id="fullscreen" type="button" disabled>На весь экран</button>
+      </div>
     </header>
     <canvas id="unity-canvas" tabindex="0" aria-label="Игра Nutcracker"></canvas>
     <p id="status" role="status">Загрузка · 0%</p>
     <p id="pointer-hint" role="status" hidden></p>
+    <p id="pointer-help" hidden><a href="" target="_blank" rel="noopener">Открыть игру в отдельной вкладке</a></p>
     <p>WASD — движение · мышь или стрелки — обзор · E — взаимодействие · Esc — освободить мышь и поставить игру на паузу</p>
     <p><a href='credits.html'>Авторы и лицензии</a></p>
   </main>
@@ -35,6 +41,8 @@
     const status = document.querySelector("#status");
     const fullscreen = document.querySelector("#fullscreen");
     const pointerHint = document.querySelector("#pointer-hint");
+    const pointerHelp = document.querySelector("#pointer-help");
+    const capture = document.querySelector("#capture");
     let playing = false;
     let locked = false;
     let requesting = false;
@@ -54,10 +62,14 @@
     };
 
     function updatePointerHint() {
-      pointerHint.hidden = !playing || locked;
+      const available = playing && !locked;
+      capture.hidden = !available;
+      capture.disabled = requesting;
+      pointerHint.hidden = !available;
+      pointerHelp.hidden = !available || !failed;
       pointerHint.textContent = failed
-        ? "Захват мыши недоступен. Откройте игру в отдельной вкладке или используйте стрелки."
-        : "Кликните по игровому полю, чтобы захватить мышь.";
+        ? "Браузер отклонил захват мыши. Перейдите в отдельную вкладку и нажмите «Захватить мышь»."
+        : "Кликните по игровому полю для захвата мыши. Esc освободит курсор.";
     }
 
     function lockFailed() {
@@ -83,21 +95,29 @@
       pointer.x += event.movementX;
       pointer.y -= event.movementY;
     });
-    canvas.addEventListener("pointerdown", () => canvas.focus());
-    canvas.addEventListener("click", () => {
-      if (!playing || locked || requesting) return;
+    function requestPointer() {
+      if (!playing || document.pointerLockElement === canvas || requesting) return;
+      canvas.focus({preventScroll: true});
       if (!canvas.requestPointerLock) {
         lockFailed();
         return;
       }
       requesting = true;
       failed = false;
+      updatePointerHint();
       try {
         canvas.requestPointerLock()?.catch(lockFailed);
       } catch {
         lockFailed();
       }
-    });
+    }
+
+    canvas.addEventListener("mousedown", event => {
+      if (event.button !== 0) return;
+      canvas.focus({preventScroll: true});
+      requestPointer();
+    }, {capture: true});
+    capture.addEventListener("click", requestPointer);
     canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
     function showLoadError(error) {
@@ -122,7 +142,10 @@
         status.textContent = "Загрузка · " + Math.round(progress * 100) + "%";
       }).then((instance) => {
         fullscreen.disabled = false;
-        fullscreen.addEventListener("click", () => instance.SetFullscreen(1));
+        fullscreen.addEventListener("click", () => {
+          requestPointer();
+          instance.SetFullscreen(1);
+        });
         status.hidden = true;
       }).catch(showLoadError);
     };
