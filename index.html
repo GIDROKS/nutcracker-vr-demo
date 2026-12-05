@@ -26,14 +26,78 @@
     </header>
     <canvas id="unity-canvas" tabindex="0" aria-label="Игра Nutcracker"></canvas>
     <p id="status" role="status">Загрузка · 0%</p>
-    <p>WASD — движение · мышь над игровым полем или стрелки — обзор · E — взаимодействие · Esc — пауза</p>
+    <p id="pointer-hint" role="status" hidden></p>
+    <p>WASD — движение · мышь или стрелки — обзор · E — взаимодействие · Esc — освободить мышь и поставить игру на паузу</p>
     <p><a href='credits.html'>Авторы и лицензии</a></p>
   </main>
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const status = document.querySelector("#status");
     const fullscreen = document.querySelector("#fullscreen");
+    const pointerHint = document.querySelector("#pointer-hint");
+    let playing = false;
+    let locked = false;
+    let requesting = false;
+    let failed = false;
+    const pointer = canvas.nutcrackerPointer = {
+      x: 0,
+      y: 0,
+      unlocked: false,
+      setGameplay(active) {
+        if (playing === active) return;
+        playing = active;
+        pointer.unlocked = false;
+        pointer.x = pointer.y = 0;
+        if (!active && document.pointerLockElement === canvas) document.exitPointerLock();
+        updatePointerHint();
+      },
+    };
+
+    function updatePointerHint() {
+      pointerHint.hidden = !playing || locked;
+      pointerHint.textContent = failed
+        ? "Захват мыши недоступен. Откройте игру в отдельной вкладке или используйте стрелки."
+        : "Кликните по игровому полю, чтобы захватить мышь.";
+    }
+
+    function lockFailed() {
+      requesting = false;
+      failed = true;
+      updatePointerHint();
+    }
+
+    document.addEventListener("pointerlockerror", () => {
+      if (requesting) lockFailed();
+    });
+    document.addEventListener("pointerlockchange", () => {
+      const acquired = document.pointerLockElement === canvas;
+      if (locked && !acquired && playing) pointer.unlocked = true;
+      locked = acquired;
+      requesting = false;
+      pointer.x = pointer.y = 0;
+      if (acquired && !playing) document.exitPointerLock();
+      updatePointerHint();
+    });
+    canvas.addEventListener("mousemove", (event) => {
+      if (!playing || !locked) return;
+      pointer.x += event.movementX;
+      pointer.y -= event.movementY;
+    });
     canvas.addEventListener("pointerdown", () => canvas.focus());
+    canvas.addEventListener("click", () => {
+      if (!playing || locked || requesting) return;
+      if (!canvas.requestPointerLock) {
+        lockFailed();
+        return;
+      }
+      requesting = true;
+      failed = false;
+      try {
+        canvas.requestPointerLock()?.catch(lockFailed);
+      } catch {
+        lockFailed();
+      }
+    });
     canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
     function showLoadError(error) {
@@ -42,13 +106,13 @@
     }
 
     const loader = document.createElement("script");
-    loader.src = "Build/web-desktop-a93ca14/Nutcracker-Web.loader.js";
+    loader.src = "Build/web-desktop-849c096/Nutcracker-Web.loader.js";
     loader.onerror = showLoadError;
     loader.onload = () => {
       createUnityInstance(canvas, {
-        dataUrl: "Build/web-desktop-a93ca14/Nutcracker-Web.data.unityweb",
-        frameworkUrl: "Build/web-desktop-a93ca14/Nutcracker-Web.framework.js.unityweb",
-        codeUrl: "Build/web-desktop-a93ca14/Nutcracker-Web.wasm.unityweb",
+        dataUrl: "Build/web-desktop-849c096/Nutcracker-Web.data.unityweb",
+        frameworkUrl: "Build/web-desktop-849c096/Nutcracker-Web.framework.js.unityweb",
+        codeUrl: "Build/web-desktop-849c096/Nutcracker-Web.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Nutcracker",
         productName: "Nutcracker",
