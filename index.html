@@ -25,7 +25,7 @@
     <header>
       <h1>Nutcracker</h1>
       <div>
-        <button id="capture" type="button" hidden>Захватить мышь</button>
+        <button id="capture" type="button" disabled>Захватить мышь</button>
         <button id="fullscreen" type="button" disabled>На весь экран</button>
       </div>
     </header>
@@ -47,6 +47,8 @@
     let locked = false;
     let requesting = false;
     let failed = false;
+    let lastMenuClick = -Infinity;
+    let showMenuHint = false;
     const pointer = canvas.nutcrackerPointer = {
       x: 0,
       y: 0,
@@ -54,24 +56,32 @@
       setGameplay(active) {
         if (playing === active) return;
         playing = active;
+        showMenuHint = false;
+        failed = false;
         pointer.unlocked = false;
         pointer.x = pointer.y = 0;
         if (!active && document.pointerLockElement === canvas) document.exitPointerLock();
+        const resumedWithClick = active && performance.now() - lastMenuClick < 1500 &&
+          navigator.userActivation?.isActive;
+        lastMenuClick = -Infinity;
+        if (resumedWithClick) requestPointer();
         updatePointerHint();
       },
     };
 
     function updatePointerHint() {
-      const available = playing && !locked;
-      capture.hidden = !available;
-      capture.disabled = requesting;
-      pointerHint.hidden = !available;
-      pointerHelp.hidden = !available || !failed;
-      pointerHint.textContent = failed
-        ? "Браузер отклонил захват мыши. Перейдите в отдельную вкладку и нажмите «Захватить мышь»."
-        : "Кликните по игровому полю для захвата мыши. Esc освободит курсор.";
+      capture.disabled = requesting || locked;
+      capture.textContent = locked ? "Мышь захвачена" : "Захватить мышь";
+      pointerHint.hidden = locked || (!playing && !showMenuHint);
+      pointerHelp.hidden = !playing || locked || !failed;
+      if (!playing) {
+        pointerHint.textContent = "Вернитесь к игре из меню, чтобы захватить мышь.";
+      } else if (failed) {
+        pointerHint.textContent = "Браузер отклонил захват мыши. Перейдите в отдельную вкладку и нажмите «Захватить мышь».";
+      } else {
+        pointerHint.textContent = "Кликните по игровому полю для захвата мыши. Esc освободит курсор.";
+      }
     }
-
     function lockFailed() {
       requesting = false;
       failed = true;
@@ -117,7 +127,18 @@
       canvas.focus({preventScroll: true});
       requestPointer();
     }, {capture: true});
-    capture.addEventListener("click", requestPointer);
+    canvas.addEventListener("mouseup", event => {
+      if (!playing && event.isTrusted && event.button === 0) lastMenuClick = performance.now();
+    }, {capture: true});
+    capture.addEventListener("click", () => {
+      canvas.focus({preventScroll: true});
+      if (playing) {
+        requestPointer();
+      } else {
+        showMenuHint = true;
+        updatePointerHint();
+      }
+    });
     canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
     function showLoadError(error) {
@@ -142,6 +163,7 @@
         status.textContent = "Загрузка · " + Math.round(progress * 100) + "%";
       }).then((instance) => {
         fullscreen.disabled = false;
+        updatePointerHint();
         fullscreen.addEventListener("click", () => {
           requestPointer();
           instance.SetFullscreen(1);
