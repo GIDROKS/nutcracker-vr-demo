@@ -1,25 +1,23 @@
 {
-  "source_revision": "aa83e426c4f5daedc97c5f62abe7a0bd6f249f8f",
-  "main_revision": "68c8e0888aad7316e7cfdfecc9d9a08e119dd1ed",
+  "source_revision": "3e5fa2a0732ab358651963c967501e7ab5528559",
+  "main_revision": "3c38bc325ade4b361b03cf720b172907ddba5d0e",
   "target": "Unity WebGL",
   "files": [
     {
-      "path": "Build/web-desktop-aa83e42/Nutcracker-Web.data.unityweb",
-      "sha256": "e96a845629df243757633678635a3f400f9dbd5f667a998def78b028f21634e8"
+      "path": "Build/web-desktop-3e5fa2a/Nutcracker-Web.data.unityweb",
+      "sha256": "ab3b6e1c989c6c9b0b359df0580f5762b34df4bea5cf0f5ded4674246c1f416c"
     },
     {
-      "path": "Build/web-desktop-aa83e42/Nutcracker-Web.framework.js.unityweb",
-      "sha256": "ca33c95aa377c9522fd218cc210cdcdf80ee4a0bb5a6b04b0d3ae59e61208c1d"
+      "path": "Build/web-desktop-3e5fa2a/Nutcracker-Web.framework.js.unityweb",
+      "sha256": "4ed876ec18924e529838647c6329c9d7c4e1714f5b0a47658f56a4235b4fd7a3"
     },
     {
-      "path": "Build/web-desktop-aa83e42/Nutcracker-Web.loader.js",
-      "sha256": "fc838659816bba6c16ed7f0a624cc53e2d4f8a8cdf5a9559586b570cf06fe44f"
+      "path": "Build/web-desktop-3e5fa2a/Nutcracker-Web.loader.js",
+      "sha256": "e75b0c0d8a7fd9b091e52824e321439654aed3e7b91d6925fabdd2febef9b776"
     },
     {
-      "path": "Build/web-desktop-aa83e42/Nutcracker-Web.wasm.unityweb",
-      "sha256": "2ebc530bb441029b6eafa2804b653392a2fd84d4ab08050fb753c4510ae9640e"
+      "path": "Build/web-desktop-3e5fa2a/Nutcracker-Web.wasm.unityweb",
+      "sha256": "ad0d4d9048e90082756cc6b29cea8a6013d9b477ddd6eb09356a5f161041ffd6"
     }
-  ],
-  "page_revision": "7dc70a2079e470d499579d762b156855cab6a669",
-  "page_sha256": "56ea8d37ce658a5fb0fdbdbb897da9de26bbee2f63c817aa73849ef04caf9202"
+  ]
 }

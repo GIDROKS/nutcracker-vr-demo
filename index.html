@@ -46,13 +46,22 @@
     let playing = false;
     let locked = false;
     let requesting = false;
+    let requestedWithActivation = false;
     let failed = false;
-    let lastMenuClick = -Infinity;
+    let releasing = false;
+    let lastUserUnlock = -Infinity;
+    let firstLockedMotion = false;
+    const maxPitchDelta = 80;
+    let retryTimer;
     let showMenuHint = false;
     const pointer = canvas.nutcrackerPointer = {
       x: 0,
       y: 0,
       unlocked: false,
+      prepare() {
+        // Use the Start gesture even when the opening comic outlasts it.
+        if (navigator.userActivation?.isActive !== false) requestPointer(true);
+      },
       setGameplay(active) {
         if (playing === active) return;
         playing = active;
@@ -60,11 +69,12 @@
         failed = false;
         pointer.unlocked = false;
         pointer.x = pointer.y = 0;
-        if (!active && document.pointerLockElement === canvas) document.exitPointerLock();
-        const resumedWithClick = active && performance.now() - lastMenuClick < 1500 &&
-          navigator.userActivation?.isActive;
-        lastMenuClick = -Infinity;
-        if (resumedWithClick) requestPointer();
+        if (active) requestPointer();
+        else {
+          clearTimeout(retryTimer);
+          retryTimer = undefined;
+          releasePointer();
+        }
         updatePointerHint();
       },
     };
@@ -84,7 +94,7 @@
     }
     function lockFailed() {
       requesting = false;
-      failed = true;
+      failed = playing && requestedWithActivation;
       updatePointerHint();
     }
 
@@ -93,21 +103,52 @@
     });
     document.addEventListener("pointerlockchange", () => {
       const acquired = document.pointerLockElement === canvas;
-      if (locked && !acquired && playing) pointer.unlocked = true;
+      if (locked && !acquired && !releasing) {
+        lastUserUnlock = performance.now();
+        if (playing) pointer.unlocked = true;
+      }
       locked = acquired;
+      firstLockedMotion = acquired;
       requesting = false;
       pointer.x = pointer.y = 0;
-      if (acquired && !playing) document.exitPointerLock();
+      if (acquired && !playing) {
+        releasePointer();
+      } else if (!acquired && releasing) {
+        releasing = false;
+        if (playing) requestPointer();
+      }
       updatePointerHint();
     });
     canvas.addEventListener("mousemove", (event) => {
       if (!playing || !locked) return;
-      pointer.x += event.movementX;
-      pointer.y -= event.movementY;
+      const {movementX, movementY} = event;
+      if (!Number.isFinite(movementX) || !Number.isFinite(movementY)) return;
+      const jumpedOnCapture = firstLockedMotion && Math.abs(movementY) > maxPitchDelta;
+      firstLockedMotion = false;
+      if (jumpedOnCapture) return;
+      pointer.x += movementX;
+      // Bound the vertical motion Unity can consume in one frame.
+      pointer.y = Math.max(-maxPitchDelta, Math.min(maxPitchDelta, pointer.y - movementY));
     });
-    function requestPointer() {
-      if (!playing || document.pointerLockElement === canvas || requesting) return;
+    function releasePointer() {
+      if (document.pointerLockElement !== canvas) return;
+      releasing = true;
+      document.exitPointerLock();
+    }
+
+    function requestPointer(prepare = false) {
+      if ((!playing && !prepare) || document.pointerLockElement === canvas || requesting || releasing) return;
+      // Chromium rejects immediate recapture after the browser handles Esc.
+      const delay = 1300 - (performance.now() - lastUserUnlock);
+      if (delay > 0) {
+        retryTimer ??= setTimeout(() => {
+          retryTimer = undefined;
+          if (playing && document.hasFocus()) requestPointer();
+        }, delay);
+        return;
+      }
       canvas.focus({preventScroll: true});
+      requestedWithActivation = navigator.userActivation?.isActive !== false;
       if (!canvas.requestPointerLock) {
         lockFailed();
         return;
@@ -127,8 +168,10 @@
       canvas.focus({preventScroll: true});
       requestPointer();
     }, {capture: true});
-    canvas.addEventListener("mouseup", event => {
-      if (!playing && event.isTrusted && event.button === 0) lastMenuClick = performance.now();
+
+    canvas.addEventListener("keydown", event => {
+      if (event.isTrusted && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+          event.code !== "Escape") requestPointer();
     }, {capture: true});
     capture.addEventListener("click", () => {
       canvas.focus({preventScroll: true});
@@ -147,13 +190,13 @@
     }
 
     const loader = document.createElement("script");
-    loader.src = "Build/web-desktop-aa83e42/Nutcracker-Web.loader.js";
+    loader.src = "Build/web-desktop-3e5fa2a/Nutcracker-Web.loader.js";
     loader.onerror = showLoadError;
     loader.onload = () => {
       createUnityInstance(canvas, {
-        dataUrl: "Build/web-desktop-aa83e42/Nutcracker-Web.data.unityweb",
-        frameworkUrl: "Build/web-desktop-aa83e42/Nutcracker-Web.framework.js.unityweb",
-        codeUrl: "Build/web-desktop-aa83e42/Nutcracker-Web.wasm.unityweb",
+        dataUrl: "Build/web-desktop-3e5fa2a/Nutcracker-Web.data.unityweb",
+        frameworkUrl: "Build/web-desktop-3e5fa2a/Nutcracker-Web.framework.js.unityweb",
+        codeUrl: "Build/web-desktop-3e5fa2a/Nutcracker-Web.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Nutcracker",
         productName: "Nutcracker",
