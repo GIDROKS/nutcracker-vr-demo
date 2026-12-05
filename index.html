@@ -34,7 +34,7 @@
     <p id="pointer-hint" role="status" hidden></p>
     <p id="pointer-help" hidden><a href="" target="_blank" rel="noopener">Открыть игру в отдельной вкладке</a></p>
     <p>WASD — движение · мышь или стрелки — обзор · E — взаимодействие · Esc — освободить мышь и поставить игру на паузу</p>
-    <p><a href='credits.html'>Авторы и лицензии</a></p>
+    <p><a href="credits.html">Авторы и лицензии</a></p>
   </main>
   <script>
     const canvas = document.querySelector("#unity-canvas");
@@ -190,13 +190,13 @@
     }
 
     const loader = document.createElement("script");
-    loader.src = "Build/web-desktop-3e5fa2a/Nutcracker-Web.loader.js";
+    loader.src = "Build/web-desktop-a2ad929/Nutcracker-Web-final.loader.js";
     loader.onerror = showLoadError;
     loader.onload = () => {
       createUnityInstance(canvas, {
-        dataUrl: "Build/web-desktop-3e5fa2a/Nutcracker-Web.data.unityweb",
-        frameworkUrl: "Build/web-desktop-3e5fa2a/Nutcracker-Web.framework.js.unityweb",
-        codeUrl: "Build/web-desktop-3e5fa2a/Nutcracker-Web.wasm.unityweb",
+        dataUrl: "Build/web-desktop-a2ad929/Nutcracker-Web-final.data.unityweb",
+        frameworkUrl: "Build/web-desktop-a2ad929/Nutcracker-Web-final.framework.js.unityweb",
+        codeUrl: "Build/web-desktop-a2ad929/Nutcracker-Web-final.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Nutcracker",
         productName: "Nutcracker",
