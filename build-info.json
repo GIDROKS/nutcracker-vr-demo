@@ -1,0 +1,22 @@
+{
+  "source_revision": "ab49ee3c7ae61b81ebcbb4b79e01e7ccc00294bd",
+  "target": "Unity WebGL",
+  "files": [
+    {
+      "path": "Build/Nutcracker-Web.data.unityweb",
+      "sha256": "6ed09a32448f1e6595f1ac17cb9475394eb5b5ea99926d8276d606f4a2220deb"
+    },
+    {
+      "path": "Build/Nutcracker-Web.framework.js.unityweb",
+      "sha256": "68450bc725cfabd242c4852e0a842839bed16646ed27b80e699b1cb5a141fe04"
+    },
+    {
+      "path": "Build/Nutcracker-Web.loader.js",
+      "sha256": "89cf4548fb6073ca090b5a585ce49d696e7ca083365ea65131a160cf74347d4f"
+    },
+    {
+      "path": "Build/Nutcracker-Web.wasm.unityweb",
+      "sha256": "a505bc3bc4f0a2eee43fc9312f875aeed90ced5ed5e76448db9913aa167a2cd9"
+    }
+  ]
+}
